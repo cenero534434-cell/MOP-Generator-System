@@ -1,0 +1,416 @@
+<script>
+  (function () {
+    var INPUT_IDS = [
+      'input-trail-name',
+      'input-fio-number',
+      'input-station-a',
+      'input-station-b',
+      'input-main-pw-id1',
+      'input-main-pw-id2',
+      'input-prot-pw-id1',
+      'input-prot-pw-id2'
+    ];
+
+    /** Raw template from server; live preview replaces {{id}} locally without round-trips */
+    var cachedTemplate = '';
+    var liveDebounceTimer = null;
+    var LIVE_DEBOUNCE_MS = 120;
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function setStatus(msg, isError) {
+      var el = $('status-msg');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.classList.toggle('text-danger', !!isError);
+      el.classList.toggle('text-muted', !isError);
+    }
+
+    function getMode() {
+      var eth = $('mode-ethernet');
+      return eth && eth.checked ? 'ethernet' : 'controller';
+    }
+
+    function getSelectedLoopType() {
+      return ($('select-loop-type') && $('select-loop-type').value) || '';
+    }
+
+    function getSelectedConfiguration() {
+      return getMode();
+    }
+
+    function collectFormValues() {
+      var o = {};
+      INPUT_IDS.forEach(function (id) {
+        var node = $(id);
+        o[id] = node ? node.value.trim() : '';
+      });
+      o._loopType = getSelectedLoopType();
+      o._configuration = getSelectedConfiguration();
+      o._mode = getMode();
+      return o;
+    }
+
+    /** Same placeholder rules as server generateMop (skip keys starting with _) */
+    function applyTemplateLocal(template, formValues) {
+      if (!template) return '';
+      var result = template;
+      var keys = Object.keys(formValues || {});
+      for (var i = 0; i < keys.length; i++) {
+        var key = keys[i];
+        if (key.indexOf('_') === 0) continue;
+        var val = formValues[key] == null ? '' : String(formValues[key]);
+        result = result.split('{{' + key + '}}').join(val);
+      }
+      return result;
+    }
+
+    function updateGeneratedMopOutput() {
+      var ta = $('generated-mop');
+      var notepad = $('mop-notepad');
+      var text = applyTemplateLocal(cachedTemplate, collectFormValues());
+      if (ta) ta.value = text;
+      if (notepad) notepad.value = text;
+    }
+
+    function scheduleLiveUpdate() {
+      if (liveDebounceTimer) clearTimeout(liveDebounceTimer);
+      liveDebounceTimer = setTimeout(function () {
+        liveDebounceTimer = null;
+        updateGeneratedMopOutput();
+      }, LIVE_DEBOUNCE_MS);
+    }
+
+    function refreshTemplatePreview() {
+      var loopType = getSelectedLoopType();
+      var configuration = getSelectedConfiguration();
+
+      setStatus('Loading template…');
+      google.script.run
+        .withSuccessHandler(function (text) {
+          cachedTemplate = text || '';
+          updateGeneratedMopOutput();
+          setStatus('Live preview — values update as you type.');
+        })
+        .withFailureHandler(function (err) {
+          cachedTemplate = '';
+          $('generated-mop').value = '';
+          var notepad = $('mop-notepad');
+          if (notepad) notepad.value = '';
+          setStatus(err.message || String(err), true);
+        })
+        .getMopTemplate(loopType, configuration);
+    }
+
+    function refreshLoopTypes() {
+      var select = $('select-loop-type');
+      if (!select) return;
+
+      select.disabled = true;
+      select.innerHTML = '<option value="">Loading Loop Types…</option>';
+      setStatus('Loading loop types…');
+
+      google.script.run
+        .withSuccessHandler(function (names) {
+          names = names || [];
+          select.innerHTML = '';
+          if (names.length === 0) {
+            var opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'No loop types yet';
+            select.appendChild(opt);
+            select.value = '';
+          } else {
+            names.forEach(function (name) {
+              var opt = document.createElement('option');
+              opt.value = name;
+              opt.textContent = name;
+              select.appendChild(opt);
+            });
+            select.value = names[0];
+          }
+          select.disabled = false;
+          refreshTemplatePreview();
+        })
+        .withFailureHandler(function (err) {
+          select.disabled = false;
+          setStatus(err.message || String(err), true);
+        })
+        .getLoopTypes();
+    }
+
+    function onSave() {
+      setStatus('Saving…');
+      var values = collectFormValues();
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.mop != null) {
+            $('generated-mop').value = res.mop;
+            var notepad = $('mop-notepad');
+            if (notepad) notepad.value = res.mop;
+            var modalEl = $('modal-mop');
+            if (modalEl && window.bootstrap && bootstrap.Modal) {
+              var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+              modal.show();
+            }
+            setStatus('Saved. Notepad opened — copy if needed.');
+          }
+        })
+        .withFailureHandler(function (err) {
+          setStatus(err.message || String(err), true);
+        })
+        .saveAndGenerateMop(values);
+    }
+
+    function onCopy() {
+      var ta = $('generated-mop');
+      var text = ta ? ta.value : '';
+      if (!text) {
+        setStatus('Nothing to copy.', true);
+        return;
+      }
+      function afterCopyLogged() {
+        setStatus('Copied to clipboard.');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          google.script.run
+            .withSuccessHandler(afterCopyLogged)
+            .withFailureHandler(afterCopyLogged)
+            .logCopy(collectFormValues());
+        });
+      } else {
+        ta.select();
+        document.execCommand('copy');
+        google.script.run
+          .withSuccessHandler(afterCopyLogged)
+          .withFailureHandler(afterCopyLogged)
+          .logCopy(collectFormValues());
+      }
+    }
+
+    function onCopyNotepad() {
+      var ta = $('mop-notepad');
+      var text = ta ? ta.value : '';
+      if (!text) {
+        setStatus('Nothing to copy.', true);
+        return;
+      }
+      function afterCopyLogged() {
+        setStatus('Copied from notepad to clipboard.');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          google.script.run
+            .withSuccessHandler(afterCopyLogged)
+            .withFailureHandler(afterCopyLogged)
+            .logCopy(collectFormValues());
+        });
+      } else {
+        ta.select();
+        document.execCommand('copy');
+        google.script.run
+          .withSuccessHandler(afterCopyLogged)
+          .withFailureHandler(afterCopyLogged)
+          .logCopy(collectFormValues());
+      }
+    }
+
+    function onEditToggle() {
+      var ta = $('generated-mop');
+      var btn = $('btn-edit');
+      if (!ta || !btn) return;
+      var ro = ta.readOnly;
+      ta.readOnly = !ro;
+      btn.classList.toggle('active', !ta.readOnly);
+      setStatus(ta.readOnly ? 'Editor locked.' : 'Editor unlocked — you can adjust text before copying.');
+    }
+
+    function escapeHtml(s) {
+      var d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    var LOGS_DATA = { headers: [], rows: [], pageSize: 20, page: 1 };
+
+    function renderLogsPage() {
+      var head = $('logs-head-row');
+      var body = $('logs-body');
+      var summary = $('logs-summary');
+      var pageLabel = $('logs-page-label');
+      var prevBtn = $('logs-prev');
+      var nextBtn = $('logs-next');
+      if (!head || !body) return;
+
+      head.innerHTML = '';
+      body.innerHTML = '';
+
+      var headers = LOGS_DATA.headers || [];
+      headers.forEach(function (h) {
+        var th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = h;
+        head.appendChild(th);
+      });
+
+      var rows = LOGS_DATA.rows || [];
+      var pageSize = LOGS_DATA.pageSize || 20;
+      var page = LOGS_DATA.page || 1;
+      var total = rows.length;
+      var totalPages = total === 0 ? 1 : Math.ceil(total / pageSize);
+      if (page < 1) page = 1;
+      if (page > totalPages) page = totalPages;
+      LOGS_DATA.page = page;
+
+      var startIndex = (page - 1) * pageSize;
+      var endIndex = Math.min(startIndex + pageSize, total);
+
+      for (var i = startIndex; i < endIndex; i++) {
+        var tr = document.createElement('tr');
+        (rows[i] || []).forEach(function (cell) {
+          var td = document.createElement('td');
+          td.innerHTML = escapeHtml(cell != null ? String(cell) : '');
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      }
+
+      if (summary) {
+        if (total === 0) {
+          summary.textContent = 'No log entries.';
+        } else {
+          summary.textContent =
+            'Showing ' + (startIndex + 1) + '–' + endIndex + ' of ' + total + ' log entries.';
+        }
+      }
+      if (pageLabel) {
+        pageLabel.textContent = 'Page ' + page + ' of ' + totalPages;
+      }
+      if (prevBtn) prevBtn.disabled = page <= 1;
+      if (nextBtn) nextBtn.disabled = page >= totalPages;
+    }
+
+    function escapeCsvField(val) {
+      var s = val == null ? '' : String(val);
+      if (/[",\r\n]/.test(s)) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
+    function exportLogsToCsv() {
+      var headers = LOGS_DATA.headers || [];
+      var rows = LOGS_DATA.rows || [];
+      if (!headers.length && !rows.length) {
+        setStatus('No log data to export.', true);
+        return;
+      }
+      var lines = [];
+      lines.push(headers.map(escapeCsvField).join(','));
+      for (var r = 0; r < rows.length; r++) {
+        var line = (rows[r] || []).map(escapeCsvField).join(',');
+        lines.push(line);
+      }
+      var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'mop-logs-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus('CSV downloaded.');
+    }
+
+    function setLogsLoading(show) {
+      var ld = $('logs-loading');
+      var tbl = $('logs-table');
+      if (ld) ld.classList.toggle('d-none', !show);
+      if (tbl) tbl.classList.toggle('d-none', !!show);
+    }
+
+    function openLogs() {
+      var el = $('modal-logs');
+      if (!el) return;
+      LOGS_DATA.headers = [];
+      LOGS_DATA.rows = [];
+      LOGS_DATA.page = 1;
+      renderLogsPage();
+      setLogsLoading(true);
+      var modal = bootstrap.Modal.getOrCreateInstance(el);
+      modal.show();
+
+      google.script.run
+        .withSuccessHandler(function (data) {
+          setLogsLoading(false);
+          LOGS_DATA.headers = (data && data.headers) || [];
+          LOGS_DATA.rows = (data && data.rows) || [];
+          LOGS_DATA.page = 1;
+          LOGS_DATA.pageSize = 20;
+          renderLogsPage();
+        })
+        .withFailureHandler(function (err) {
+          setLogsLoading(false);
+          setStatus(err.message || String(err), true);
+        })
+        .getRecentLogs(100);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      $('btn-save').addEventListener('click', onSave);
+      $('btn-copy').addEventListener('click', onCopy);
+      var copyNotepadBtn = $('btn-copy-notepad');
+      if (copyNotepadBtn) {
+        copyNotepadBtn.addEventListener('click', onCopyNotepad);
+      }
+      $('btn-edit').addEventListener('click', onEditToggle);
+      $('btn-logs').addEventListener('click', openLogs);
+      var exportCsv = $('logs-export-csv');
+      if (exportCsv) exportCsv.addEventListener('click', exportLogsToCsv);
+
+      var logsPrev = $('logs-prev');
+      var logsNext = $('logs-next');
+      if (logsPrev) {
+        logsPrev.addEventListener('click', function () {
+          LOGS_DATA.page = (LOGS_DATA.page || 1) - 1;
+          renderLogsPage();
+        });
+      }
+      if (logsNext) {
+        logsNext.addEventListener('click', function () {
+          LOGS_DATA.page = (LOGS_DATA.page || 1) + 1;
+          renderLogsPage();
+        });
+      }
+
+      INPUT_IDS.forEach(function (id) {
+        var node = $(id);
+        if (!node) return;
+        node.addEventListener('input', scheduleLiveUpdate);
+        node.addEventListener('change', scheduleLiveUpdate);
+      });
+
+      var loopSel = $('select-loop-type');
+      if (loopSel) loopSel.addEventListener('change', refreshTemplatePreview);
+
+      var ctrl = $('mode-controller');
+      var eth = $('mode-ethernet');
+      if (ctrl) {
+        ctrl.addEventListener('change', function () {
+          refreshTemplatePreview();
+        });
+      }
+      if (eth) {
+        eth.addEventListener('change', function () {
+          refreshTemplatePreview();
+        });
+      }
+
+      refreshLoopTypes();
+    });
+  })();
+</script>

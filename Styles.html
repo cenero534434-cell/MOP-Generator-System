@@ -1,0 +1,118 @@
+<style>
+  :root {
+    --navbar-bg: #8DD7F9;
+    --navbar-fg: #2E2933;
+    --text-main: #2E2933;
+  }
+
+  body {
+    color: var(--text-main);
+  }
+
+  /* Navbar theme override (color requests) */
+  .navbar {
+    background-color: var(--navbar-bg) !important;
+    border-bottom-color: rgba(255, 245, 245, 0.6) !important;
+  }
+
+  .navbar .navbar-brand,
+  .navbar .form-label,
+  .navbar label,
+  .navbar .text-muted,
+  .navbar,
+  .navbar * {
+    color: var(--navbar-fg) !important;
+  }
+
+  .navbar .form-select {
+    background-color: rgba(255, 245, 245, 0.15) !important;
+    border-color: rgba(255, 245, 245, 0.75) !important;
+    color: var(--navbar-fg) !important;
+  }
+
+  .navbar .btn-outline-primary,
+  .navbar .btn-outline-secondary {
+    color: var(--navbar-fg) !important;
+    border-color: rgba(255, 245, 245, 0.85) !important;
+  }
+
+  /* Remove hover color change on navbar controls */
+  .navbar .btn-outline-primary:hover,
+  .navbar .btn-outline-secondary:hover,
+  .navbar .btn-outline-primary:focus,
+  .navbar .btn-outline-secondary:focus {
+    background-color: transparent !important;
+    color: var(--navbar-fg) !important;
+    border-color: rgba(255, 245, 245, 0.85) !important;
+    box-shadow: none !important;
+  }
+
+  .navbar .form-select:focus,
+  .navbar .form-select:hover {
+    background-color: rgba(255, 245, 245, 0.15) !important;
+    color: var(--navbar-fg) !important;
+    border-color: rgba(255, 245, 245, 0.85) !important;
+    box-shadow: none !important;
+  }
+
+  /* Global button theming to match navbar */
+  .btn-primary,
+  .btn-outline-primary,
+  .btn-outline-secondary {
+    background-color: var(--navbar-bg);
+    border-color: var(--navbar-bg);
+    color: var(--navbar-fg);
+  }
+
+  .btn-outline-primary,
+  .btn-outline-secondary {
+    background-color: transparent;
+  }
+
+  .btn-primary:hover,
+  .btn-primary:focus,
+  .btn-outline-primary:hover,
+  .btn-outline-primary:focus,
+  .btn-outline-secondary:hover,
+  .btn-outline-secondary:focus {
+    background-color: rgba(141, 215, 249, 0.85);
+    border-color: rgba(141, 215, 249, 0.9);
+    color: var(--navbar-fg);
+    box-shadow: 0 0 0 0.05rem rgba(0, 0, 0, 0.03);
+  }
+
+  /* Card rounding for softer UI */
+  .card {
+    border-radius: 5px;
+  }
+
+  .card .card-header {
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+  }
+
+  .card:last-child {
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
+  }
+
+  .mop-output {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    background-color: #f8f9fa;
+    resize: vertical;
+    min-height: 280px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .dual-homing-img-wrap {
+    max-height: 320px;
+    background: linear-gradient(135deg, #e8eef5 0%, #f5f0fa 100%);
+  }
+  .dual-homing-img-wrap img {
+    object-fit: cover;
+    max-height: 320px;
+  }
+  .navbar .form-select {
+    min-width: 10rem;
+  }
+</style>

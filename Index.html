@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MOP Generator</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <?!= include('Styles'); ?>
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm mb-4 sticky-top">
+      <div class="container">
+        <span class="navbar-brand fw-semibold text-primary">MOP Generator</span>
+        <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+          <label class="visually-hidden" for="select-loop-type">Loop type</label>
+          <select id="select-loop-type" class="form-select form-select-sm w-auto">
+            <option value="">Loading Loop Types…</option>
+          </select>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="btn-logs" title="Logs">
+            <i class="bi bi-clock-history me-1"></i> Logs
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container pb-5">
+      <div class="row g-4">
+        <div class="col-12 col-lg-6">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+              <span class="fw-semibold">Configuration Input</span>
+              <div class="btn-group btn-group-sm" role="group" aria-label="Interface mode">
+                <input
+                  type="radio"
+                  class="btn-check"
+                  name="iface-mode"
+                  id="mode-controller"
+                  value="controller"
+                  checked
+                />
+                <label style="color: #8DD7F9;" class="btn btn-outline-primary " for="mode-controller">Controller</label>
+                <input type="radio" class="btn-check" name="iface-mode" id="mode-ethernet" value="ethernet" />
+                <label class="btn btn-outline-secondary" for="mode-ethernet">Ethernet</label>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="form-config" class="row g-3">
+                <div class="col-md-6">
+                  <label for="input-trail-name" class="form-label">Trail Name</label>
+                  <input type="text" class="form-control" id="input-trail-name" autocomplete="off" />
+                </div>
+                <div class="col-md-6">
+                  <label for="input-fio-number" class="form-label">FIO Number</label>
+                  <input type="text" class="form-control" id="input-fio-number" autocomplete="off" />
+                </div>
+                <div class="col-md-6">
+                  <label for="input-station-a" class="form-label">Station A (AN)</label>
+                  <input type="text" class="form-control" id="input-station-a" autocomplete="off" />
+                </div>
+                <div class="col-md-6">
+                  <label for="input-station-b" class="form-label">Station B (BN)</label>
+                  <input type="text" class="form-control" id="input-station-b" autocomplete="off" />
+                </div>
+                <div class="col-md-6">
+                  <label for="input-main-pw-id1" class="form-label">Main PW ID1</label>
+                  <input type="text" class="form-control" id="input-main-pw-id1" autocomplete="off" />
+                </div>
+                <div class="col-md-6">
+                  <label for="input-main-pw-id2" class="form-label">Main PW ID2</label>
+                  <input type="text" class="form-control" id="input-main-pw-id2" autocomplete="off" />
+                </div>
+                <div class="col-md-6">
+                  <label for="input-prot-pw-id1" class="form-label">Protection PW ID1</label>
+                  <input type="text" class="form-control" id="input-prot-pw-id1" autocomplete="off" />
+                </div>
+                <div class="col-md-6">
+                  <label for="input-prot-pw-id2" class="form-label">Protection PW ID2</label>
+                  <input type="text" class="form-control" id="input-prot-pw-id2" autocomplete="off" />
+                </div>
+              </form>
+              <div class="d-flex justify-content-end mt-3">
+                <button type="button" class="btn btn-primary" id="btn-save">
+                  <i class="bi bi-save me-1"></i> Save
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+              <span class="fw-semibold">Dual Homing Guide</span>
+            </div>
+            <div class="card-body text-center">
+              <div class="dual-homing-img-wrap rounded overflow-hidden mb-3">
+                <img
+                  id="dual-homing-img"
+                  src="https://images.unsplash.com/photo-1633356122544-f134324a6cee?auto=format&amp;fit=crop&amp;w=800&amp;q=80"
+                  alt="Dual homing reference"
+                  class="img-fluid w-100"
+                />
+              </div>
+              <p class="text-muted small mb-0">
+                Follow main and protection paths based on dual homing.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="card shadow-sm border-0">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+              <span class="fw-semibold">Generated MOP</span>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-edit" title="Edit">
+                  <i class="bi bi-pencil me-1"></i> Edit
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="btn-copy" title="Copy">
+                  <i class="bi bi-clipboard me-1"></i> Copy
+                </button>
+              </div>
+            </div>
+            <div class="card-body">
+              <textarea
+                id="generated-mop"
+                class="form-control font-monospace mop-output"
+                rows="18"
+                readonly
+                spellcheck="false"
+              ></textarea>
+              <div id="status-msg" class="small text-muted mt-2" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modal-logs" tabindex="-1" aria-labelledby="modal-logs-label" aria-hidden="true">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modal-logs-label">Activity logs</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-0">
+            <div class="table-responsive">
+              <table class="table table-sm table-striped mb-0" id="logs-table">
+                <thead class="table-light sticky-top">
+                  <tr id="logs-head-row"></tr>
+                </thead>
+                <tbody id="logs-body"></tbody>
+              </table>
+            </div>
+            <div id="logs-loading" class="p-3 small text-muted d-none" aria-live="polite">Loading logs…</div>
+          </div>
+          <div class="modal-footer justify-content-between flex-wrap gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="small text-muted" id="logs-summary"></div>
+              <button type="button" class="btn btn-sm btn-primary" id="logs-export-csv" title="Download all loaded logs as CSV">
+                <i class="bi bi-filetype-csv me-1"></i> Export CSV
+              </button>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="logs-prev" disabled>
+                ‹ Prev
+              </button>
+              <span class="small" id="logs-page-label">Page 1</span>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="logs-next" disabled>
+                Next ›
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modal-add-loop-file" tabindex="-1" aria-labelledby="modal-add-loop-file-label" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modal-add-loop-file-label">Import Loop Templates (XLSX)</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="text-muted small mb-3">
+              Your XLSX should contain loop-type tabs. Each tab must have headers
+              <code>ControllerTemplate</code> and <code>EthernetTemplate</code>.
+            </p>
+            <div class="mb-3">
+              <label for="input-loop-file" class="form-label">Select XLSX file</label>
+              <input class="form-control" type="file" id="input-loop-file" accept=".xlsx,.xls,.csv" />
+            </div>
+            <div class="d-flex justify-content-end">
+              <button type="button" class="btn btn-primary" id="btn-import-loop-file">
+                <i class="bi bi-upload me-1"></i> Import
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modal-mop" tabindex="-1" aria-labelledby="modal-mop-label" aria-hidden="true">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modal-mop-label">Generated MOP Notepad</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <textarea
+              id="mop-notepad"
+              class="form-control font-monospace mop-output"
+              rows="20"
+              readonly
+              spellcheck="false"
+            ></textarea>
+            <div class="d-flex justify-content-end gap-2 mt-3">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+              <button type="button" class="btn btn-primary" id="btn-copy-notepad">
+                <i class="bi bi-clipboard me-1"></i> Copy
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <?!= include('JavaScript'); ?>
+  </body>
+</html>
