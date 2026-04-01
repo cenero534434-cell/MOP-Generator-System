@@ -10,6 +10,9 @@ var RESERVED_SHEETS = ['Logs', 'Settings', 'Users', 'Templates'];
 var TEMPLATE_CONTROLLER_HEADER = 'ControllerTemplate';
 var TEMPLATE_ETHERNET_HEADER = 'EthernetTemplate';
 
+/**
+ Example for default text
+ */
 var DEFAULT_CONTROLLER_MOP_TEMPLATE =
   '====================\n' +
   'SECTION: TRAIL / STATIONS\n' +
@@ -64,7 +67,10 @@ var DEFAULT_ETHERNET_MOP_TEMPLATE =
   '\n' +
   '====================\n' +
   'END OF MOP (ethernet template — extend as needed)\n' +
-  '====================\n';
+  '====================\n'; 
+/**
+ Example for default text
+ */
 
 /**
  * Serves the web app UI.
